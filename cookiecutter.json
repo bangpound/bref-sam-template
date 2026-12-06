@@ -16,7 +16,7 @@
   ],
   "aws_region": "{{ cookiecutter.aws_region }}",
   "_bref_layers": {},
-  "_copy_without_render`": [
+  "_copy_without_render": [
     "composer.json"
   ],
   "__stack_name": "{{ cookiecutter.project_name.lower().replace(' ', '-') }}",

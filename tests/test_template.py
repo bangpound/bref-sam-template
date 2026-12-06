@@ -157,5 +157,21 @@ class TestTemplateRenders(unittest.TestCase):
         self.assertNotIn("HelloWorld", _render())
 
 
+class TestCookiecutterConfig(unittest.TestCase):
+    def setUp(self):
+        import json
+        with open(os.path.join(PROJECT_ROOT, "cookiecutter.json")) as f:
+            self.config = json.load(f)
+
+    def test_composer_json_is_copied_without_render(self):
+        # Cookiecutter only honours the exact key name; a typo silently
+        # sends composer.json through Jinja.
+        self.assertIn("composer.json", self.config.get("_copy_without_render", []))
+
+    def test_no_misspelled_copy_without_render_key(self):
+        stray = [k for k in self.config if k.startswith("_copy_without_render") and k != "_copy_without_render"]
+        self.assertEqual(stray, [])
+
+
 if __name__ == "__main__":
     unittest.main()
