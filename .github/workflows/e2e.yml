@@ -48,10 +48,17 @@ jobs:
           tools: composer
           coverage: none
 
+      # The template's cookiecutter hooks are Python. The native SAM installer
+      # bundles no interpreter and refuses to run them, so install SAM via pip.
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.13"
+
       - name: Set up SAM CLI
         uses: aws-actions/setup-sam@f84ec7d548307efafe33230528756de3c5841a17 # v2
         with:
-          use-installer: true
+          use-installer: false
 
       - name: Generate project with sam init
         env:
