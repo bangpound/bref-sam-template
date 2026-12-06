@@ -1,4 +1,4 @@
-.PHONY: protobuild build-HelloWorldFunction
+.PHONY: all build validate deploy artifact protobuild build-ConsoleFunction build-WebFunction
 
 all: build deploy
 
@@ -22,7 +22,8 @@ artifact:
 protobuild:
 	cp -R .env bin config Makefile public src composer.json composer.lock $(ARTIFACTS_DIR)
 	composer install --classmap-authoritative --no-dev --no-scripts --working-dir=$(ARTIFACTS_DIR)
-	pushd $(ARTIFACTS_DIR) && $(MAKE) artifact && popd && rm -rf $(ARTIFACTS_DIR)/Makefile
+	$(MAKE) -C $(ARTIFACTS_DIR) artifact
+	rm -f $(ARTIFACTS_DIR)/Makefile
 
 build-ConsoleFunction: protobuild
 

@@ -135,6 +135,30 @@ class TestProjectCreation(unittest.TestCase):
         self.assertIn("build-WebFunction:", content)
         self.assertIn("build-ConsoleFunction:", content)
 
+    def _makefile(self):
+        with open(self._path("Makefile")) as f:
+            return f.read()
+
+    def test_makefile_phony_lists_sam_build_targets(self):
+        phony = [
+            line for line in self._makefile().splitlines() if line.startswith(".PHONY:")
+        ]
+        self.assertEqual(len(phony), 1, ".PHONY should be declared once")
+        targets = phony[0].split(":", 1)[1].split()
+        for target in ("all", "build", "validate", "deploy", "artifact",
+                       "protobuild", "build-WebFunction", "build-ConsoleFunction"):
+            self.assertIn(target, targets)
+
+    def test_makefile_has_no_hello_world_remnants(self):
+        self.assertNotIn("HelloWorld", self._makefile())
+
+    def test_makefile_recipes_avoid_bash_only_builtins(self):
+        # make runs recipes with /bin/sh; on Debian/Ubuntu (e.g. sam build
+        # --use-container, CI) that is dash, which lacks pushd/popd.
+        content = self._makefile()
+        self.assertNotIn("pushd", content)
+        self.assertNotIn("popd", content)
+
 
 class _CfnLoader(yaml.SafeLoader):
     pass
