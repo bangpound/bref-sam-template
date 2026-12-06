@@ -78,23 +78,23 @@ class TestProjectCreation(unittest.TestCase):
 
     # --- template.yaml structure ---
 
-    def test_template_yaml_has_hello_world_function(self):
-        self.assertIn("HelloWorldFunction", self._load_template_yaml()["Resources"])
+    def test_template_yaml_has_web_function(self):
+        self.assertIn("WebFunction", self._load_template_yaml()["Resources"])
 
     def test_template_yaml_has_console_function(self):
         self.assertIn("ConsoleFunction", self._load_template_yaml()["Resources"])
 
-    def test_hello_world_has_api_event(self):
-        events = self._load_template_yaml()["Resources"]["HelloWorldFunction"]["Properties"]["Events"]
-        self.assertIn("HelloWorld", events)
+    def test_web_function_has_http_api_event(self):
+        events = self._load_template_yaml()["Resources"]["WebFunction"]["Properties"]["Events"]
+        self.assertEqual(events["DefaultRoute"]["Type"], "HttpApi")
 
-    def test_console_function_timeout_is_900(self):
+    def test_console_function_timeout_is_120(self):
         timeout = self._load_template_yaml()["Resources"]["ConsoleFunction"]["Properties"]["Timeout"]
-        self.assertEqual(timeout, 900)
+        self.assertEqual(timeout, 120)
 
     def test_both_functions_use_makefile_build(self):
         doc = self._load_template_yaml()
-        for fn in ("HelloWorldFunction", "ConsoleFunction"):
+        for fn in ("WebFunction", "ConsoleFunction"):
             method = doc["Resources"][fn]["Metadata"]["BuildMethod"]
             self.assertEqual(method, "makefile", f"{fn} BuildMethod is not makefile")
 
@@ -104,13 +104,13 @@ class TestProjectCreation(unittest.TestCase):
         self.assertNotIn("PhpFpmLayer", params)
         self.assertNotIn("ConsoleLayer", params)
 
-    def test_hello_world_uses_bref_runtime_fpm(self):
-        env = self._load_template_yaml()["Resources"]["HelloWorldFunction"]["Properties"]["Environment"]["Variables"]
-        self.assertEqual(env["BREF_RUNTIME"], "fpm")
+    def test_web_uses_bref_fpm_runtime(self):
+        env = self._load_template_yaml()["Resources"]["WebFunction"]["Properties"]["Environment"]["Variables"]
+        self.assertEqual(env["BREF_RUNTIME"], "Bref\\FpmRuntime\\Main")
 
     def test_console_uses_bref_runtime_console(self):
         env = self._load_template_yaml()["Resources"]["ConsoleFunction"]["Properties"]["Environment"]["Variables"]
-        self.assertEqual(env["BREF_RUNTIME"], "console")
+        self.assertEqual(env["BREF_RUNTIME"], "Bref\\ConsoleRuntime\\Main")
 
     # --- .gitignore ---
 
@@ -132,8 +132,8 @@ class TestProjectCreation(unittest.TestCase):
     def test_makefile_has_build_targets(self):
         with open(self._path("Makefile")) as f:
             content = f.read()
-        self.assertIn("build-HelloWorldFunction", content)
-        self.assertIn("build-ConsoleFunction", content)
+        self.assertIn("build-WebFunction:", content)
+        self.assertIn("build-ConsoleFunction:", content)
 
 
 class _CfnLoader(yaml.SafeLoader):

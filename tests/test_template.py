@@ -64,13 +64,13 @@ def _render(extra=None):
 class TestTemplateRenders(unittest.TestCase):
     def test_renders_without_error(self):
         content = _render()
-        self.assertIn("HelloWorldFunction", content)
+        self.assertIn("WebFunction", content)
         self.assertIn("ConsoleFunction", content)
 
     def test_template_yaml_is_valid_yaml(self):
         doc = _cfn_yaml_load(_render())
         self.assertIn("Resources", doc)
-        self.assertIn("HelloWorldFunction", doc["Resources"])
+        self.assertIn("WebFunction", doc["Resources"])
         self.assertIn("ConsoleFunction", doc["Resources"])
 
     def test_arm64_uses_arm_prefix_in_layer_names(self):
@@ -91,15 +91,15 @@ class TestTemplateRenders(unittest.TestCase):
         self.assertNotIn("PhpFpmLayer", params)
         self.assertNotIn("ConsoleLayer", params)
 
-    def test_hello_world_uses_bref_runtime_fpm(self):
+    def test_web_uses_bref_fpm_runtime(self):
         doc = _cfn_yaml_load(_render())
-        env = doc["Resources"]["HelloWorldFunction"]["Properties"]["Environment"]["Variables"]
-        self.assertEqual(env["BREF_RUNTIME"], "fpm")
+        env = doc["Resources"]["WebFunction"]["Properties"]["Environment"]["Variables"]
+        self.assertEqual(env["BREF_RUNTIME"], "Bref\\FpmRuntime\\Main")
 
     def test_console_uses_bref_runtime_console(self):
         doc = _cfn_yaml_load(_render())
         env = doc["Resources"]["ConsoleFunction"]["Properties"]["Environment"]["Variables"]
-        self.assertEqual(env["BREF_RUNTIME"], "console")
+        self.assertEqual(env["BREF_RUNTIME"], "Bref\\ConsoleRuntime\\Main")
 
     def test_both_functions_reference_same_php_layer(self):
         content = _render()
@@ -123,15 +123,38 @@ class TestTemplateRenders(unittest.TestCase):
         content = _render({"aws_region": "us-east-1"})
         self.assertIn("us-east-1", content)
 
-    def test_runtime_in_output(self):
+    def test_runtime_in_globals(self):
         doc = _cfn_yaml_load(_render())
-        hello = doc["Resources"]["HelloWorldFunction"]["Properties"]
-        self.assertEqual(hello["Runtime"], "provided.al2023")
+        self.assertEqual(doc["Globals"]["Function"]["Runtime"], "provided.al2023")
 
     def test_console_function_timeout(self):
         doc = _cfn_yaml_load(_render())
         console = doc["Resources"]["ConsoleFunction"]["Properties"]
-        self.assertEqual(console["Timeout"], 900)
+        self.assertEqual(console["Timeout"], 120)
+
+    def test_web_function_timeout_within_api_gateway_limit(self):
+        doc = _cfn_yaml_load(_render())
+        web = doc["Resources"]["WebFunction"]["Properties"]
+        self.assertEqual(web["Timeout"], 28)
+
+    def test_web_function_has_http_api_event(self):
+        doc = _cfn_yaml_load(_render())
+        events = doc["Resources"]["WebFunction"]["Properties"]["Events"]
+        self.assertEqual(events["DefaultRoute"]["Type"], "HttpApi")
+
+    def test_function_handlers(self):
+        res = _cfn_yaml_load(_render())["Resources"]
+        self.assertEqual(res["WebFunction"]["Properties"]["Handler"], "public/index.php")
+        self.assertEqual(res["ConsoleFunction"]["Properties"]["Handler"], "bin/console")
+
+    def test_log_groups_target_each_function(self):
+        res = _cfn_yaml_load(_render())["Resources"]
+        for group, fn in (("WebLogGroup", "WebFunction"), ("ConsoleLogGroup", "ConsoleFunction")):
+            self.assertEqual(res[group]["Type"], "AWS::Logs::LogGroup")
+            self.assertEqual(res[group]["Properties"]["LogGroupName"], f"/aws/lambda/${{{fn}}}")
+
+    def test_no_hello_world_remnants(self):
+        self.assertNotIn("HelloWorld", _render())
 
 
 if __name__ == "__main__":
