@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What This Is
 
-A [Cookiecutter](https://cookiecutter.readthedocs.io/) template that generates a Symfony 8.0 application configured to run on AWS Lambda using [Bref](https://bref.sh/) and [AWS SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html) instead of the Serverless Framework.
+A [Cookiecutter](https://cookiecutter.readthedocs.io/) template that generates a Symfony 8.2 application configured to run on AWS Lambda using [Bref](https://bref.sh/) and [AWS SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html) instead of the Serverless Framework.
 
 ## Template Usage
 
@@ -23,7 +23,7 @@ sam deploy
   - `bref_php_layer_name(archs, php_version, suffix=None)` — builds the Bref layer name (e.g., `arm-php-85`; the optional suffix is unused since Bref 3.0's single layer per PHP version)
   - `bref_layer_version(layers, layer_name, aws_region)` — looks up the layer version from the fetched layers data
 - `hooks/pre_prompt.py` — Fetches `layers.json` from the Bref GitHub repo and populates `cookiecutter.json` with available AWS regions and layer ARN data. Also validates that Composer is installed.
-- `hooks/post_gen_project.py` — Runs `composer create-project` in the generated project directory.
+- `hooks/post_gen_project.py` — Runs `composer create-project` in the generated project directory, then verifies `bref/bref`, `bref/symfony-bridge` and `symfony/framework-bundle` landed in `vendor/` (flex can fail to install them while `create-project` still exits 0).
 
 ## Generated Project Architecture
 
@@ -35,7 +35,7 @@ The generated Symfony project (`{{ cookiecutter.project_slug }}/`) contains:
   - `WebLogGroup` / `ConsoleLogGroup` — explicit log groups for each function
 - `Makefile` — SAM build targets. `build-ConsoleFunction` and `build-WebFunction` both call `protobuild`, which copies app files to `$ARTIFACTS_DIR`, runs `composer install --classmap-authoritative --no-dev`, then `$(MAKE) -C $(ARTIFACTS_DIR) artifact` to warm the Symfony cache for prod. Recipes must stay POSIX `sh` compatible (no `pushd`/bash-isms): `/bin/sh` is dash on Linux builders.
 - `bin/remote-console` — Bash script that invokes `ConsoleFunction` remotely via `sam remote invoke`, passing CLI args as a JSON event and pretty-printing the output.
-- `composer.json` — Uses `symfony/skeleton` with `flex-require` to install `bref/bref`, `bref/symfony-bridge`, and core Symfony components. Targets Symfony 8.0 (`extra.symfony.require`), PHP >= 8.4.
+- `composer.json` — Uses `symfony/skeleton` with `flex-require` to install `bref/bref`, `bref/symfony-bridge`, and core Symfony components. Targets Symfony 8.2 (`extra.symfony.require`), which needs PHP >= 8.4.1, so `php_version` offers only 85 and 84. When bumping Symfony, pick a maintained minor: Composer blocks versions with security advisories, and an EOL minor will eventually fail to install.
 
 ## Key Design Points
 

@@ -10,9 +10,7 @@
   },
   "php_version": [
     "85",
-    "84",
-    "83",
-    "82"
+    "84"
   ],
   "aws_region": "{{ cookiecutter.aws_region }}",
   "_bref_layers": {},

@@ -65,6 +65,12 @@ class TestProjectCreation(unittest.TestCase):
     def test_composer_json_exists(self):
         self.assertTrue(os.path.isfile(self._path("composer.json")))
 
+    def test_composer_json_targets_symfony_8_2(self):
+        # 8.0 is EOL and every 8.0.x is blocked by Composer security advisories.
+        import json
+        with open(self._path("composer.json")) as f:
+            self.assertEqual(json.load(f)["extra"]["symfony"]["require"], "8.2.*")
+
     def test_readme_exists(self):
         self.assertTrue(os.path.isfile(self._path("README.md")))
 

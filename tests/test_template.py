@@ -168,6 +168,11 @@ class TestCookiecutterConfig(unittest.TestCase):
         # sends composer.json through Jinja.
         self.assertIn("composer.json", self.config.get("_copy_without_render", []))
 
+    def test_php_versions_satisfy_symfony_8_minimum(self):
+        # Symfony 8 requires PHP >= 8.4; older Bref layers would fail at runtime.
+        for v in self.config["php_version"]:
+            self.assertGreaterEqual(int(v), 84, f"php_version {v} is below 8.4")
+
     def test_no_misspelled_copy_without_render_key(self):
         stray = [k for k in self.config if k.startswith("_copy_without_render") and k != "_copy_without_render"]
         self.assertEqual(stray, [])
