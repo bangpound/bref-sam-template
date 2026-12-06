@@ -15,6 +15,8 @@ sam build
 sam deploy
 ```
 
+Requires SAM CLI from Homebrew, `uv tool install aws-sam-cli`, or pip. The SAM CLI native installer has no Python interpreter and refuses to run the template's Python hooks (`hooks/*.py`), so `sam init` fails there. CI's e2e workflow uses `setup-sam` with `use-installer: false` for the same reason. Keep the README's Requirements section in sync with this.
+
 ## Repository Structure
 
 - `cookiecutter.json` — Template variables: `project_name`, `project_slug`, `runtime`, `architectures`, `php_version`, `aws_region`. The `_bref_layers` and `_extensions` fields are populated/used at generation time.
