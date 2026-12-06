@@ -1,0 +1,84 @@
+name: End-to-end
+
+# Generate a project the way users do (sam init --location), then build it.
+# Exercises the live Bref layers.json fetch, composer create-project + flex,
+# the post-gen install check, the Makefile under /bin/sh (dash), and
+# sam validate --lint on the real rendered template.
+#
+# Runs weekly too: generated projects resolve fresh dependencies, so they can
+# break with no change here (e.g. an EOL Symfony minor blocked by advisories).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sam-init-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # Keep in step with php_version in cookiecutter.json.
+        php: ["8.5", "8.4"]
+    env:
+      PROJECT_NAME: e2e-demo
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # Match the Lambda layer's PHP so Composer resolves what will run there.
+      - name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer
+          coverage: none
+
+      - name: Set up SAM CLI
+        uses: aws-actions/setup-sam@f84ec7d548307efafe33230528756de3c5841a17 # v2
+        with:
+          use-installer: true
+
+      - name: Generate project with sam init
+        env:
+          PHP_VERSION: ${{ matrix.php }}
+        run: |
+          sam init \
+            --location "$GITHUB_WORKSPACE" \
+            --no-input \
+            --name "$PROJECT_NAME" \
+            --architecture arm64 \
+            --output-dir "$RUNNER_TEMP" \
+            --extra-context "{\"php_version\": \"${PHP_VERSION/./}\"}"
+
+      - name: Validate SAM template
+        working-directory: ${{ runner.temp }}/${{ env.PROJECT_NAME }}
+        run: sam validate --lint --region us-east-1
+
+      - name: Build with sam build
+        working-directory: ${{ runner.temp }}/${{ env.PROJECT_NAME }}
+        run: sam build
+
+      - name: Check build artifacts
+        working-directory: ${{ runner.temp }}/${{ env.PROJECT_NAME }}/.aws-sam/build
+        run: |
+          for fn in WebFunction ConsoleFunction; do
+            test -f "$fn/vendor/bref/bref/composer.json"
+            test -f "$fn/php/conf.d/php.ini"
+            test -d "$fn/var/cache/prod"
+            test ! -e "$fn/Makefile"
+          done
