@@ -52,7 +52,7 @@ Always use `uv` to run tests — never use `python` or `pip` directly:
 uv run python -m unittest discover -s tests -v
 ```
 
-CI (`.github/workflows/test.yml`) runs the same suite on Python 3.11–3.13 for every push to `main` and every PR.
+CI (`.github/workflows/test.yml`) runs the same suite on Python 3.11–3.13 for every push to `main` and every PR. `tests/test_cfn_lint.py` renders every architecture × PHP version and lints it with cfn-lint (the engine behind `sam validate --lint`).
 
 Install dev dependencies:
 ```bash
