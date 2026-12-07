@@ -65,7 +65,7 @@ uv sync --group dev
 
 The Bref tag is hardcoded in `hooks/pre_prompt.py`:
 ```python
-populate_layer_choices("refs/tags/3.0.1")
+populate_layer_choices("refs/tags/3.0.17")
 ```
 Update this tag when upgrading to a new Bref release. `.github/workflows/bref-release.yml` runs `scripts/check_bref_release.py` weekly and fails when a newer stable Bref release exists.
 

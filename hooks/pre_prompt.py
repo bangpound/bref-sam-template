@@ -48,7 +48,7 @@ def populate_layer_choices(ref: str) -> None:
 
 
 if __name__ == "__main__":
-    populate_layer_choices("refs/tags/3.0.1")
+    populate_layer_choices("refs/tags/3.0.17")
     if not _composer_is_installed():
         print("ERROR: Composer is not installed.")
         sys.exit(1)
