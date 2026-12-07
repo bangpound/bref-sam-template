@@ -173,6 +173,19 @@ class TestCookiecutterConfig(unittest.TestCase):
         for v in self.config["php_version"]:
             self.assertGreaterEqual(int(v), 84, f"php_version {v} is below 8.4")
 
+    def test_bref_package_major_matches_pinned_layer_tag(self):
+        # Layers come from the refs/tags pin in hooks/pre_prompt.py; the PHP
+        # package must stay on the same major or the runtime and layers diverge.
+        import json
+        sys.path.insert(0, os.path.join(PROJECT_ROOT, "scripts"))
+        from check_bref_release import parse_version, pinned_tag
+
+        with open(os.path.join(PROJECT_ROOT, "hooks", "pre_prompt.py")) as f:
+            major = parse_version(pinned_tag(f.read()))[0]
+        with open(os.path.join(PROJECT_ROOT, "{{ cookiecutter.project_slug }}", "composer.json")) as f:
+            constraint = json.load(f)["flex-require"]["bref/bref"]
+        self.assertEqual(constraint, f"^{major}.0")
+
     def test_no_misspelled_copy_without_render_key(self):
         stray = [k for k in self.config if k.startswith("_copy_without_render") and k != "_copy_without_render"]
         self.assertEqual(stray, [])

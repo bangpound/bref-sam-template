@@ -67,7 +67,7 @@ The Bref tag is hardcoded in `hooks/pre_prompt.py`:
 ```python
 populate_layer_choices("refs/tags/3.0.17")
 ```
-Update this tag when upgrading to a new Bref release. `.github/workflows/bref-release.yml` runs `scripts/check_bref_release.py` weekly and fails when a newer stable Bref release exists.
+Update this tag when upgrading to a new Bref release. On a major bump (e.g. 4.x), also change `bref/bref` in `{{ cookiecutter.project_slug }}/composer.json` (`^3.0` today); a test enforces that the two majors match. `.github/workflows/bref-release.yml` runs `scripts/check_bref_release.py` weekly and fails when a newer stable Bref release exists.
 
 
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:1105d646 -->
