@@ -1,0 +1,15 @@
+version: 2
+updates:
+  # Workflows pin actions to commit SHAs (with a version comment); Dependabot
+  # bumps both. Grouped so one weekly PR covers all actions — each PR also
+  # triggers the Claude code-review workflow.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
